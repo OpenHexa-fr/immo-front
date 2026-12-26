@@ -20,7 +20,7 @@ function tonalite(pct: number): string {
 /**
  * Évolution annuelle du prix médian de la commune.
  *
- * La choroplèthe montre une médiane tous millésimes confondus, qui masque le
+ * La choroplèthe montre une médiane sur les 5 derniers millésimes, qui masque le
  * mouvement du marché : entre 2021 et 2025, la tendance s'est inversée.
  */
 export function EvolutionZone({ codeCommune, categorie = "bati" }: EvolutionZoneProps) {
