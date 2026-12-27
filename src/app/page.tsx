@@ -18,6 +18,9 @@ export default function HomePage() {
       <Link href="/carte" className="hero__link">
         Voir la carte des prix
       </Link>
+      <Link href="/mentions-legales" className="hero__link">
+        Mentions légales
+      </Link>
       <NearbyPreview />
     </section>
   );
