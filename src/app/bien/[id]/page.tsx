@@ -5,11 +5,12 @@ import { Map } from "@/components/Map";
 import { getDVFByMutation } from "@/lib/api";
 
 interface BienPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function BienPage({ params }: BienPageProps) {
-  const lots = await getDVFByMutation(params.id);
+  const { id } = await params;
+  const lots = await getDVFByMutation(id);
 
   if (lots.length === 0) {
     notFound();
@@ -33,7 +34,7 @@ export default async function BienPage({ params }: BienPageProps) {
   return (
     <div className="detail">
       <div className="detail__sticky-header">
-        <h1>Mutation {params.id}</h1>
+        <h1>Mutation {id}</h1>
       </div>
       <div className="detail__lots-header">
         <p className="result-item__meta">
