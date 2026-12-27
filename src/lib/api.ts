@@ -1,12 +1,7 @@
-// Côté serveur (composants serveur, SSR), le backend est joignable via le nom
-// de service Docker interne. Côté navigateur (composants client, `fetch` dans
-// un `useEffect`), seule une URL exposée sur l'hôte est joignable : ces deux
-// contextes ne peuvent donc pas partager la même variable "publique" (inlinée
-// telle quelle au build, y compris côté serveur).
+// Le navigateur appelle l'API sur le même nom que le site (Next relaie `/api`,
+// voir next.config.js) ; le rendu serveur joint le backend directement.
 const API_URL =
-  typeof window === "undefined"
-    ? (process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000")
-    : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000");
+  typeof window === "undefined" ? (process.env.INTERNAL_API_URL ?? "http://localhost:8000") : "";
 
 export interface GeoPoint {
   lat: number;
