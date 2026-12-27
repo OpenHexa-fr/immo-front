@@ -81,17 +81,22 @@ const ECART_SURFACE_TOLERE = 0.1;
 // 90 % des sections dépassent ce seuil.
 const VENTES_MINIMUM_SECTION = 30;
 
+// DVF ne pose le prix au m² que sur une ligne de la vente, pas forcément la première.
+function lotPrincipal({ lots }: ParcelleMutation) {
+  return lots.find((lot) => lot.prix_m2 != null) ?? lots[0];
+}
+
 /** Variation de prix entre deux ventes successives, si elles sont comparables. */
 function variationEntreVentes(
   courante: ParcelleMutation,
   precedente: ParcelleMutation,
 ): number | null {
-  const prixCourant = courante.lots[0]?.valeur_fonciere;
-  const prixPrecedent = precedente.lots[0]?.valeur_fonciere;
+  const prixCourant = lotPrincipal(courante)?.valeur_fonciere;
+  const prixPrecedent = lotPrincipal(precedente)?.valeur_fonciere;
   if (!prixCourant || !prixPrecedent) return null;
 
-  const surfaceCourante = courante.lots[0]?.surface_reelle_bati ?? null;
-  const surfacePrecedente = precedente.lots[0]?.surface_reelle_bati ?? null;
+  const surfaceCourante = lotPrincipal(courante)?.surface_reelle_bati ?? null;
+  const surfacePrecedente = lotPrincipal(precedente)?.surface_reelle_bati ?? null;
   if (surfaceCourante !== null && surfacePrecedente !== null && surfacePrecedente > 0) {
     const ecart = Math.abs(surfaceCourante - surfacePrecedente) / surfacePrecedente;
     if (ecart > ECART_SURFACE_TOLERE) return null;
@@ -222,12 +227,13 @@ export function ParcelleDetailPanel({ selection, onClose }: ParcelleDetailPanelP
         {mutations !== null && mutations.length === 0 && (
           <p className="parcelle-panel__empty">Aucune vente connue sur cette parcelle (2021-2025).</p>
         )}
-        {mutations?.map(({ id_mutation, lots }, rang) => {
-          const lot = lots[0];
+        {mutations?.map((mutation, rang) => {
+          const { id_mutation, lots } = mutation;
+          const lot = lotPrincipal(mutation);
           // Les mutations sont triées de la plus récente à la plus ancienne :
           // la vente précédente d'une même parcelle est donc la suivante.
           const precedente = mutations[rang + 1];
-          const variation = precedente ? variationEntreVentes({ id_mutation, lots, date_mutation: lot.date_mutation }, precedente) : null;
+          const variation = precedente ? variationEntreVentes(mutation, precedente) : null;
           const ecartMediane =
             zone && lot.prix_m2 != null && zone.prix_m2_median > 0
               ? ((lot.prix_m2 - zone.prix_m2_median) / zone.prix_m2_median) * 100

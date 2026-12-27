@@ -119,8 +119,7 @@ export function CarteExplorer() {
             ce bandeau, les ventes manquantes disparaissaient silencieusement. */}
         {layers.ventes && !ventesLocked && ventesEtat?.tronque && (
           <p className="carte-zoom-hint carte-zoom-hint--alerte">
-            {ventesEtat.affichees.toLocaleString("fr-FR")} ventes affichées sur{" "}
-            {ventesEtat.total.toLocaleString("fr-FR")} dans cette zone — zoomez pour les voir toutes
+            Toutes les ventes de cette zone ne sont pas affichées — zoomez pour tout voir
           </p>
         )}
         {selectedParcelle && (

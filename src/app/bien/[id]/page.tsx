@@ -26,6 +26,9 @@ export default async function BienPage({ params }: BienPageProps) {
     }));
 
   const [first] = lots;
+  // DVF répète le prix de la vente sur chaque lot : on ne l'affiche qu'une fois,
+  // sauf si la mutation réunit plusieurs dispositions aux prix distincts.
+  const prixUnique = lots.every((lot) => lot.valeur_fonciere === first.valeur_fonciere);
 
   return (
     <div className="detail">
@@ -37,6 +40,11 @@ export default async function BienPage({ params }: BienPageProps) {
           {first.commune} ({first.code_postal}) ·{" "}
           {new Date(first.date_mutation).toLocaleDateString("fr-FR")}
         </p>
+        {prixUnique && (
+          <p className="result-item__title">
+            {first.valeur_fonciere.toLocaleString("fr-FR")} € pour l&apos;ensemble de la vente
+          </p>
+        )}
         <p className="result-item__meta">
           {lots.length} lot{lots.length > 1 ? "s" : ""} dans cette mutation
         </p>
@@ -57,9 +65,11 @@ export default async function BienPage({ params }: BienPageProps) {
                   apresVente={lot.etiquette_dpe_apres_vente}
                 />
             </span>
-            <span className="lot-row__value">
-              {lot.valeur_fonciere.toLocaleString("fr-FR")} €
-            </span>
+            {!prixUnique && (
+              <span className="lot-row__value">
+                {lot.valeur_fonciere.toLocaleString("fr-FR")} €
+              </span>
+            )}
           </div>
         ))}
       </div>

@@ -6,6 +6,13 @@ import { useEffect, useState } from "react";
 import { searchDVF, type DVFTransaction } from "@/lib/api";
 import { formatDistanceKm, haversineKm } from "@/lib/geo";
 
+// Une vente occupe une ligne par lot : on en demande assez pour en garder trois.
+const LIGNES_DEMANDEES = 30;
+
+function troisVentes(lignes: DVFTransaction[]): DVFTransaction[] {
+  return [...new Map(lignes.map((ligne) => [ligne.id_mutation, ligne])).values()].slice(0, 3);
+}
+
 interface PreviewItem {
   transaction: DVFTransaction;
   distanceKm: number | null;
@@ -19,9 +26,9 @@ export function NearbyPreview() {
 
     async function loadGeneric() {
       try {
-        const results = await searchDVF({ tri: "recent", size: 3 });
+        const results = await searchDVF({ tri: "recent", size: LIGNES_DEMANDEES });
         if (!cancelled) {
-          setItems(results.items.map((transaction) => ({ transaction, distanceKm: null })));
+          setItems(troisVentes(results.items).map((transaction) => ({ transaction, distanceKm: null })));
         }
       } catch {
         if (!cancelled) setItems([]);
@@ -42,11 +49,11 @@ export function NearbyPreview() {
             lon: here.lon,
             radius_km: 20,
             tri: "recent",
-            size: 3,
+            size: LIGNES_DEMANDEES,
           });
           if (!cancelled) {
             setItems(
-              results.items.map((transaction) => ({
+              troisVentes(results.items).map((transaction) => ({
                 transaction,
                 distanceKm: transaction.location ? haversineKm(here, transaction.location) : null,
               })),
@@ -71,7 +78,11 @@ export function NearbyPreview() {
 
   return (
     <>
-      <p className="hero__preview-title">Transactions récentes près de chez vous</p>
+      <p className="hero__preview-title">
+        {items.some((item) => item.distanceKm !== null)
+          ? "Ventes récentes près de chez vous"
+          : "Ventes récentes en France"}
+      </p>
       <div className="hero__preview">
         {items.map((item, index) => (
           <Link

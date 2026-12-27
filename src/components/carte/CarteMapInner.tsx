@@ -37,12 +37,10 @@ export interface DateRange {
 
 /**
  * Ce que le calque ventes montre réellement. L'API plafonne une page à 1 000
- * résultats : au-delà, des ventes de la zone visible sont absentes de la carte
- * sans que rien ne le signale. `tronque` permet de le dire à l'utilisateur.
+ * lignes (une par lot) : au-delà, des ventes de la zone visible sont absentes de
+ * la carte sans que rien ne le signale. `tronque` permet de le dire.
  */
 export interface VentesEtat {
-  affichees: number;
-  total: number;
   tronque: boolean;
 }
 
@@ -69,6 +67,8 @@ const PCI_SOURCE_URL = "https://data.geopf.fr/tms/1.0.0/PCI/{z}/{x}/{y}.pbf";
 const FRANCE_CENTER: [number, number] = [2.4, 46.6];
 const VENTES_MIN_ZOOM = 14;
 const VENTES_SOURCE = "ventes";
+// En dessous, une médiane de zone ne veut rien dire : la zone reste transparente.
+const VENTES_FIABLES_MIN = 5;
 
 const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection<GeoJSON.Point> = {
   type: "FeatureCollection",
@@ -251,6 +251,8 @@ function buildMatchExpression(
   for (const bucket of buckets) {
     // En vue DPE, une zone sans statistique (aucune mutation avec étiquette
     // rapprochée) reste transparente plutôt que coloriée à tort à 0 %.
+    const effectif = vue === "dpe" ? (bucket.dpe_nb_avec_etiquette ?? 0) : bucket.nb_mutations;
+    if (effectif < VENTES_FIABLES_MIN) continue;
     const couleur =
       vue === "dpe"
         ? bucket.dpe_part_passoire != null
@@ -260,6 +262,9 @@ function buildMatchExpression(
     if (couleur == null) continue;
     expression.push(bucket.code, couleur);
   }
+  // `match` sans aucune paire est refusé par MapLibre : la zone précédente
+  // resterait peinte.
+  if (expression.length === 2) return ["literal", "rgba(0,0,0,0)"] as unknown as maplibregl.ExpressionSpecification;
   expression.push("rgba(0,0,0,0)");
   return expression as unknown as maplibregl.ExpressionSpecification;
 }
@@ -473,12 +478,16 @@ export default function CarteMapInner({
       // foi, celle-ci ne doit pas la recouvrir.
       if (controller.signal.aborted) return;
 
-      const parcelIds: string[] = [];
+      const parcelIds = new Set<string>();
+      // Un point par vente et parcelle, pas un par lot.
+      const vus = new Set<string>();
       const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
       for (const item of results.items) {
         if (!item.id_parcelle) continue;
-        parcelIds.push(item.id_parcelle);
-        if (!item.location) continue;
+        parcelIds.add(item.id_parcelle);
+        const cle = `${item.id_mutation}|${item.id_parcelle}`;
+        if (!item.location || vus.has(cle)) continue;
+        vus.add(cle);
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [item.location.lon, item.location.lat] },
@@ -490,16 +499,14 @@ export default function CarteMapInner({
       }
 
       if (map.getLayer("fill-ventes")) {
-        const filter: maplibregl.FilterSpecification = ["in", ["get", "idu"], ["literal", parcelIds]];
+        const filter: maplibregl.FilterSpecification = ["in", ["get", "idu"], ["literal", [...parcelIds]]];
         map.setFilter("fill-ventes", filter);
         map.setFilter("line-ventes", filter);
       }
       setVentesData({ type: "FeatureCollection", features });
       onVentesChargeesRef.current?.({
-        affichees: results.items.length,
         // `total_relation === "gte"` signale un décompte lui-même plafonné par
-        // Elasticsearch : le nombre réel de ventes est alors au moins celui-ci.
-        total: results.total,
+        // Elasticsearch.
         tronque:
           results.items.length < results.total || results.total_relation === "gte",
       });
@@ -613,7 +620,9 @@ export default function CarteMapInner({
                   ? `${bucket.dpe_part_passoire.toFixed(0)} % de passoires énergétiques`
                   : "aucune donnée DPE"
               }`
-            : `<strong>${bucket.label}</strong> : ${formatPrixM2(bucket.prix_m2_median)}/m²`;
+            : `<strong>${bucket.label}</strong> : ${formatPrixM2(bucket.prix_m2_median)}/m² sur ${bucket.nb_mutations.toLocaleString("fr-FR")} vente${
+                bucket.nb_mutations > 1 ? "s" : ""
+              }${bucket.nb_mutations < VENTES_FIABLES_MIN ? " (trop peu pour colorer la zone)" : ""}`;
       popupRef.current?.remove();
       popupRef.current = new maplibregl.Popup({ closeButton: false })
         .setLngLat(event.lngLat)
