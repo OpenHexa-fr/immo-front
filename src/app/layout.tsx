@@ -9,7 +9,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "OpenHexa Immo",
   description:
-    "Recherche de biens immobiliers à partir des données ouvertes DVF, DPE et Sit@del2.",
+    "Recherche de biens immobiliers à partir des données ouvertes DVF et DPE.",
   // La réutilisation de DVF interdit l'indexation par les moteurs de recherche.
   robots: { index: false, follow: false },
 };

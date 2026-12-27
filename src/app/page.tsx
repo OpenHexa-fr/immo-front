@@ -9,8 +9,8 @@ export default function HomePage() {
     <section className="hero">
       <h1 className="hero__title">Recherchez un bien immobilier</h1>
       <p className="hero__subtitle">
-        Transactions DVF, diagnostics DPE et permis de construire, à partir des données
-        ouvertes du gouvernement français.
+        Ventes immobilières (DVF) et diagnostics de performance énergétique (DPE), à partir
+        des données ouvertes du gouvernement français.
       </p>
       <Suspense fallback={null}>
         <SearchBar />

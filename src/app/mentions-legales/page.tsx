@@ -7,8 +7,8 @@ export default function MentionsLegalesPage() {
 
       <h2>Éditeur et hébergement</h2>
       <p>
-        OpenHexa est un projet personnel, non commercial et à code source ouvert, auto-hébergé par
-        son éditeur. Contact :{" "}
+        OpenHexa est un projet personnel et non commercial, auto-hébergé par son éditeur. Son code est
+        publié sous licence AGPL-3.0. Contact :{" "}
         <a href="https://github.com/OpenHexa-fr" rel="noreferrer">
           github.com/OpenHexa-fr
         </a>
